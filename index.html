@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jogo das Escolhas</title>
+<meta name="description" content="Um jogo de conselhos sobre vontade, escolha e confiança.">
+<meta name="theme-color" content="#2f6fb0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Escolhas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: livro-jogo de uma coluna. Painel da personagem com as 4 capacidades no topo, cena e escolhas abaixo. */
+:root{
+  --bg:#eef4f7; --surface:#ffffff; --ink:#1b3440; --muted:#5d727b; --line:#d3dfe5;
+  --a:#d9577a; --v:#2f74c0; --r:#c98a12; --c:#2e9358;
+  --vontade:#e0603f; --vontade-soft:#fbe6df; --escolha:#2f6fb0; --escolha-soft:#e1ecf7;
+  --sol:#f2b632; --sol-soft:#fdf1d3; --danger:#c8453a; --danger-soft:#fbe3e0; --amor:#d63a6b;
+  --f-display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --f-body:"Nunito","Segoe UI",system-ui,sans-serif;
+  --r-lg:18px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1c22; --surface:#17282f; --ink:#e6eef2; --muted:#a0b4bd; --line:#2b404a;
+  --a:#ee86a2; --v:#7fb0e6; --r:#f0b84a; --c:#62c98d;
+  --vontade:#f08a6c; --vontade-soft:#3a2420; --escolha:#7fb0e6; --escolha-soft:#1c2e42;
+  --sol:#f5c55a; --sol-soft:#372e17; --danger:#f08377; --danger-soft:#3b2220; --amor:#f27aa0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1c22; --surface:#17282f; --ink:#e6eef2; --muted:#a0b4bd; --line:#2b404a;
+  --a:#ee86a2; --v:#7fb0e6; --r:#f0b84a; --c:#62c98d;
+  --vontade:#f08a6c; --vontade-soft:#3a2420; --escolha:#7fb0e6; --escolha-soft:#1c2e42;
+  --sol:#f5c55a; --sol-soft:#372e17; --danger:#f08377; --danger-soft:#3b2220; --amor:#f27aa0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:max(60px,calc(env(safe-area-inset-bottom,0px) + 24px));display:grid;gap:18px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.1rem,7vw,3rem);font-weight:800}
+h2{font-size:1.7rem;font-weight:800}
+h3{font-size:1.2rem}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+.label{font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;display:grid;gap:14px;min-width:0}
+.btn{font:inherit;font-weight:800;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;background:var(--ink);color:var(--surface);font-size:1.02rem}
+.btn.sol{background:var(--sol);color:#211a08}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+
+/* Painel */
+.panel{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.panel .who{display:grid;justify-items:center;gap:2px}
+.panel .who b{font-family:var(--f-display);font-size:1.2rem}
+.bars{display:grid;gap:8px;min-width:0}
+.bar{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;align-items:center;font-size:.86rem;font-weight:700}
+.track{height:14px;border-radius:999px;background:var(--bg);overflow:hidden;display:flex}
+.fill{height:100%;transition:width .6s ease}
+.frag{height:100%;transition:width .6s ease;opacity:.85}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.secrets{font-size:.85rem;font-weight:800;color:var(--danger)}
+@media (max-width:520px){.panel{grid-template-columns:1fr}.bar{grid-template-columns:118px 1fr 30px;font-size:.8rem}}
+
+/* Criação */
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 14px;cursor:pointer}
+.opt[aria-pressed="true"]{border-color:var(--escolha);background:var(--escolha-soft)}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--sol)}
+.create{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
+.create .stage{background:var(--escolha-soft);border-radius:var(--r-lg);display:grid;place-items:center;padding:10px;position:sticky;top:12px}
+@media (max-width:600px){.create{grid-template-columns:1fr}.create .stage{position:static}}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+
+/* Cena */
+.scene{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start}
+.scene .text{font-size:1.12rem;min-width:0}
+@media (max-width:520px){.scene{grid-template-columns:1fr}.scene svg{justify-self:center}}
+.choices{display:grid;gap:10px}
+.choice{font:inherit;font-weight:700;text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;gap:12px;align-items:flex-start}
+.choice:hover{border-color:var(--escolha);background:var(--escolha-soft)}
+.choice .k{font-family:var(--f-display);font-weight:800;color:var(--escolha);font-size:1.2rem;line-height:1.2}
+.later{background:var(--sol-soft);border-radius:var(--r-lg);padding:16px;display:grid;gap:8px}
+.later.bad{background:var(--danger-soft)}
+.delta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.delta div{background:var(--bg);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.delta b{font-family:var(--f-display);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.up{color:var(--c)} .down{color:var(--danger)} .same{color:var(--muted)}
+.gatilho{border:3px dashed var(--sol);border-radius:var(--r-lg);padding:16px;text-align:center;display:grid;gap:4px}
+.gatilho p:last-child{font-family:var(--f-display);font-size:1.5rem;font-weight:800}
+
+/* Mapa */
+.eps{display:grid;gap:10px}
+.ep{font:inherit;text-align:left;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);cursor:pointer}
+.ep:disabled{cursor:not-allowed;opacity:.5}
+.ep .n{font-family:var(--f-display);font-weight:800;font-size:1.5rem;color:var(--escolha);text-align:center}
+.ep .st{font-size:.85rem;font-weight:800;color:var(--muted)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:800;background:var(--bg)}
+.parents{font-size:.92rem}
+.parents table{border-collapse:collapse;width:100%;min-width:480px}
+.parents th,.parents td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tblw{overflow-x:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.topbar .t{font-family:var(--f-display);font-weight:800;color:var(--muted)}
+.btn.small{padding:6px 14px;font-size:.88rem}
+.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.voice{border-radius:var(--r-lg);padding:16px;display:grid;gap:6px;justify-items:start}
+.voice.v{background:var(--vontade-soft)} .voice.e{background:var(--escolha-soft)}
+.voice h3{font-size:1.5rem} .voice.v h3{color:var(--vontade)} .voice.e h3{color:var(--escolha)}
+.voice q{font-weight:800;font-size:1.1rem}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.sum > div{border-radius:14px;padding:14px;display:grid;gap:6px;align-content:start}
+.sum .got{background:var(--escolha-soft)} .sum .miss{background:var(--bg);border:2px dashed var(--line)}
+.sum ul{margin:0;padding-left:1.1em;display:grid;gap:4px}
+.tiers{display:grid;gap:8px}
+.tier{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;border-radius:14px;padding:12px 14px;background:var(--bg);border:2px solid transparent}
+.tier.on{border-color:var(--sol);background:var(--sol-soft)}
+@media (max-width:520px){.tier{grid-template-columns:44px 1fr}.tier .badge{grid-column:2;justify-self:start}.medal{width:40px;height:40px}}
+.tier.off{opacity:.55}
+.medal{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;color:#fff;font-size:1.1rem}
+.prog{height:12px;border-radius:999px;background:var(--bg);overflow:hidden}
+.prog span{display:block;height:100%;background:var(--sol)}
+.pin{font-size:2rem;letter-spacing:.5em;text-align:center;max-width:220px}
+.panel2{display:grid;gap:16px}
+.friend{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.friend .who{display:grid;justify-items:center;gap:2px}
+.friend .bars{justify-self:stretch;width:100%}
+.friend .who b{font-family:var(--f-display);font-size:1.15rem}
+.bar.amor .num{color:var(--amor)}
+.jar{display:flex;flex-wrap:wrap;gap:5px}
+.marble{width:20px;height:20px;border-radius:50%;background:var(--c)}
+.marble.empty{background:transparent;border:2px dashed var(--line)}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ynb{font:inherit;display:grid;gap:4px;justify-items:center;text-align:center;border:3px solid var(--line);background:var(--surface);color:var(--ink);border-radius:18px;padding:18px 12px;cursor:pointer}
+.ynb b{font-family:var(--f-display);font-size:2rem;line-height:1;color:var(--escolha)}
+.ynb span{font-weight:700}
+.ynb:hover{border-color:var(--escolha);background:var(--escolha-soft)}
+.talk{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.bubble{position:relative;background:var(--escolha-soft);border-radius:18px;padding:14px 16px;font-size:1.08rem;min-width:0}
+.bubble::before{content:"";position:absolute;left:-8px;top:22px;border:8px solid transparent;border-right-color:var(--escolha-soft);border-left:0}
+p.later{display:block}
+@media (max-width:520px){.friend{grid-template-columns:1fr;justify-items:start}.talk svg{width:72px;height:90px}}
+.pop{animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+const K='jogo-escolhas-v2';
+const CAPS=[['a','Freio da Vontade'],['v','Olho no Amanhã'],['r','Assumir o que Fiz'],['c','Pote da Confiança']];
+const CAPD={a:'Conseguir esperar e não fazer tudo o que dá vontade na hora.',v:'Pensar no que vai acontecer depois, não só agora.',r:'Contar o que fez, sem culpar os outros, e ajudar a consertar.',c:'Quando você fala a verdade e cumpre o combinado, as pessoas acreditam em você.'};
+const MAX=20, FMAX=10;
+const SKIN=['#f6d3b3','#e9b68c','#c98c60','#8e5b3b','#5e3b25'];
+const HAIRC=[['Preto','#2b2220'],['Castanho','#6b3e22'],['Loiro','#e0b24e'],['Ruivo','#c2552b'],['Rosa','#e57aa8'],['Azul','#4a7fd0']];
+const HAIRS=[['curto','Curto'],['longo','Longo'],['rabo','Rabo de cavalo'],['trancas','Tranças'],['cacheado','Cacheado volumoso'],['coque','Coque']];
+const OUTFITS=[['camiseta','Camiseta'],['vestido','Vestido'],['moletom','Moletom'],['macacao','Macacão'],['futebol','Camisa de time']];
+const OUTC=['#e0603f','#2f74c0','#2e9358','#8a5cc7','#f2b632','#e57aa8'];
+const NAMES={f:['Luna','Mel','Nina','Clara','Zoe','Alice'],m:['Theo','Leo','Davi','Gael','Miguel','Noah']};
+
+let G=load()||fresh();
+/* Compatibilidade com progresso salvo em versões anteriores */
+(function(){const f=fresh();
+  if(!G||typeof G!=='object'||!G.char){G=f;return}
+  const old=!G.v;
+  for(const k in f)if(G[k]===undefined)G[k]=f[k];
+  if(!G.fs||typeof G.fs!=='object'){G.fs={...f.fs};if(typeof G.friend==='number')G.fs.c=G.friend}
+  if(!Array.isArray(G.secrets))G.secrets=[];if(!Array.isArray(G.log))G.log=[];if(!Array.isArray(G.done))G.done=[];
+  G.secrets.forEach(x=>{if(!x.f&&typeof x.ep==='number')x.f=[{r:2,c:2},{v:2,c:1},{a:2,c:1},{r:1,c:2},{r:2,c:2}][x.ep]||{}});
+  delete G.friend;
+  if(old){const m=i=>typeof i==='number'?([0,2,4,5,7][i]??i):i;G.done=G.done.map(m);G.log.forEach(l=>l.ep=m(l.ep));G.secrets.forEach(x=>x.ep=m(x.ep));const r={};for(const k in G.refl||{})r[k==='final'?k:m(+k)]=G.refl[k];G.refl=r;G.ep=m(G.ep);G.cur=null;if(!['intro','create','learn','map','final'].includes(G.screen))G.screen='map';G.paused=null}
+  G.v=3;
+})();
+function fresh(){return{v:3,screen:'intro',char:{name:'',sex:'f',hair:'rabo',hairColor:1,skin:1,outfit:'camiseta',outfitColor:0},ep:0,stats:{a:5,v:5,r:5,c:5},fs:{a:4,v:4,r:4,c:7},secrets:[],done:[],log:[],refl:{},cur:null,paused:null,learned:false}}
+function load(){try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}}
+function save(){try{localStorage.setItem(K,JSON.stringify(G))}catch(e){}}
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=t=>String(t).replace(/\[\[([^|\]]*)\|([^\]]*)\]\]/g,(m,f,ma)=>G.char.sex==='m'?ma:f).replaceAll('{n}',esc(G.char.name||'Ela'));
+const ART=()=>G.char.sex==='m'?'o':'a';
+const AM=()=>G.char.sex==='m'?'seu amigo':'sua amiga';
+const nm=()=>esc(G.char.name);
+
+/* ---------- Avatar ---------- */
+function avatar(c,mood='happy',w=150){
+  const s=SKIN[c.skin],h=HAIRC[c.hairColor][1],o=OUTC[c.outfitColor];
+  let back='',front='',body='';
+  const cap=`<circle cx="60" cy="47" r="29" fill="${h}"/>`;
+  const bangs=`<path d="M35 47 Q38 23 60 24 Q83 23 86 47 Q75 35 62 38 Q48 33 35 47Z" fill="${h}"/>`;
+  switch(c.hair){
+    case 'curto': back=cap; front=bangs; break;
+    case 'longo': back=`<path d="M30 50 Q30 20 60 20 Q90 20 90 50 L93 104 Q60 112 27 104Z" fill="${h}"/>`;
+      front=`<path d="M35 54 Q33 23 62 24 Q87 25 86 50 Q71 32 48 40 Q40 45 35 54Z" fill="${h}"/>`; break;
+    case 'rabo': back=cap+`<path d="M84 36 Q110 44 102 92 Q96 70 82 56Z" fill="${h}"/>`; front=bangs; break;
+    case 'trancas': back=cap; for(let y=64;y<=106;y+=9){back+=`<circle cx="33" cy="${y}" r="6" fill="${h}"/><circle cx="87" cy="${y}" r="6" fill="${h}"/>`} front=bangs; break;
+    case 'cacheado': back=`<circle cx="60" cy="46" r="40" fill="${h}"/>`;
+      front=[38,47,56,65,74,82].map((x,i)=>`<circle cx="${x}" cy="${30+(i%2)*3}" r="7" fill="${h}"/>`).join(''); break;
+    case 'coque': back=cap+`<circle cx="60" cy="15" r="12" fill="${h}"/>`; front=bangs; break;
+  }
+  const torso=`<path d="M28 150 L31 104 Q34 86 60 84 Q86 86 89 104 L92 150Z" fill="${o}"/>`;
+  switch(c.outfit){
+    case 'camiseta': body=torso+`<path d="M50 86 Q60 94 70 86" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="3"/>`; break;
+    case 'vestido': body=`<path d="M40 88 Q60 82 80 88 L100 150 L20 150Z" fill="${o}"/><path d="M38 112 L82 112" stroke="rgba(255,255,255,.5)" stroke-width="3"/>`; break;
+    case 'moletom': body=torso+`<path d="M42 88 Q60 102 78 88" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="4"/><rect x="44" y="124" width="32" height="16" rx="6" fill="rgba(0,0,0,.14)"/><line x1="55" y1="96" x2="54" y2="112" stroke="#fff" stroke-width="2"/><line x1="65" y1="96" x2="66" y2="112" stroke="#fff" stroke-width="2"/>`; break;
+    case 'macacao': body=`<path d="M28 150 L31 104 Q34 86 60 84 Q86 86 89 104 L92 150Z" fill="#f3f1ec"/><rect x="40" y="108" width="40" height="42" rx="6" fill="${o}"/><line x1="44" y1="88" x2="44" y2="110" stroke="${o}" stroke-width="6"/><line x1="76" y1="88" x2="76" y2="110" stroke="${o}" stroke-width="6"/><circle cx="44" cy="112" r="3" fill="#fff"/><circle cx="76" cy="112" r="3" fill="#fff"/>`; break;
+    case 'futebol': body=torso+`<path d="M50 86 L60 98 L70 86" fill="none" stroke="#fff" stroke-width="4"/><text x="60" y="132" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="22" fill="#fff">9</text>`; break;
+  }
+  const mouth={happy:'M52 60 Q60 68 68 60',worried:'M53 64 Q60 58 67 64',neutral:'M54 62 L66 62'}[mood];
+  const brows=mood==='worried'?`<path d="M46 43 L55 45 M74 43 L65 45" stroke="#2b2220" stroke-width="2" stroke-linecap="round"/>`:'';
+  return `<svg viewBox="0 0 120 150" width="${w}" height="${w*1.25}" role="img" aria-label="${esc(c.name||'Personagem')}">
+    ${back}<rect x="53" y="70" width="14" height="16" fill="${s}"/>${body}
+    <circle cx="36" cy="52" r="5" fill="${s}"/><circle cx="84" cy="52" r="5" fill="${s}"/>
+    <circle cx="60" cy="50" r="24" fill="${s}"/>${front}
+    <circle cx="51" cy="51" r="2.8" fill="#2b2220"/><circle cx="69" cy="51" r="2.8" fill="#2b2220"/>
+    <circle cx="46" cy="58" r="4" fill="#f08a8a" opacity=".35"/><circle cx="74" cy="58" r="4" fill="#f08a8a" opacity=".35"/>
+    ${brows}<path d="${mouth}" fill="none" stroke="#2b2220" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+}
+
+/* ---------- Histórias ----------
+   O amigo ou a amiga ({n}) já decidiu o plano e pede conselho. Quem joga é a conselheira.
+   why: motivos do "sim, vejo problema" (boa/ok/fraca). nao: motivos do "não vejo problema" (todos fracos).
+   sug: o que sugerir (certa/meia/esperta). ouve:false = nessa história {n} não ouve, mesmo com bom conselho. */
+const EPS=[
+ {t:'O jogo novo',aula:1,ouve:true,prem:'a tarde de jogo',
+  sit:'Oi! Ganhei um jogo novo no tablet e tô [[doida|doido]] pra jogar. Só que a lição de matemática ainda tá na mochila, e minha mãe acabou de perguntar se eu já fiz.',
+  plan:'Já decidi: vou dizer que fiz e vou jogar. Depois eu vejo a lição.',
+  why:[{q:'boa',t:'Porque amanhã a professora vai pedir a lição, e aí vai ser bem pior.',g:{v:2}},{q:'ok',t:'Porque se sua mãe descobrir, você fica de castigo.',g:{v:1}},{q:'fraca',t:'Porque mentir é feio e pronto.',g:{}}],
+  nao:['Porque ninguém vai descobrir.','Porque é só uma vez.','Porque jogo novo é mais importante.'],
+  sug:[{k:'certa',t:'Fala a verdade, faz a lição primeiro e joga depois.',g:{a:2},o:'{n} bufou, mas fez a lição. Depois jogou [[tranquila|tranquilo]], sem nada pesando na cabeça.',w:'Lição feita e jogo sem preocupação'},
+       {k:'meia',t:'Diz que vai fazer daqui a pouco e joga um pouquinho antes.',g:{a:1},o:'O "pouquinho" virou uma hora. {n} fez a lição correndo, cheia de erros. Pelo menos não mentiu.',w:'Jogou primeiro, sem mentir'},
+       {k:'esperta',t:'Copia a lição de alguém amanhã cedo.',g:{}}],
+  planO:'{n} disse "Já fiz!" e jogou a tarde toda. A mãe ainda elogiou. Parece que deu tudo certo…',
+  s:{who:[['prof',3],['pais',2]],rev:{prof:'No dia seguinte, a professora pediu a lição. O caderno de {n} estava em branco, e ela mandou um bilhete para casa.',pais:'À noite, o pai abriu a mochila de {n} e viu a lição em branco. "Mas você disse que tinha feito…"'}},
+  rep:[{q:'boa',t:'Contar a verdade para a mãe, fazer a lição hoje e mostrar para ela todo dia, por uma semana.',g:{r:2}},{q:'meia',t:'Pedir desculpas e prometer que não faz mais.',g:{r:1}},{q:'fraca',t:'Ficar quietinho até todo mundo esquecer.',g:{}}],
+  gat:'Quem está no comando: a Vontade ou a Escolha?'},
+ {t:'O troco a mais',aula:1,kind:'bom',ouve:true,f:{a:1,c:2},prem:'as figurinhas',
+  sit:'Fui na padaria comprar pão pra minha mãe e a moça do caixa me deu R$ 10 de troco a mais. Com isso dava pra comprar três pacotes de figurinha!',
+  plan:'Já decidi: vou voltar lá agora e devolver o dinheiro.',
+  why:[{q:'boa',t:'Porque o dinheiro não é seu, e a moça pode ter que pagar do bolso dela.',g:{r:2}},{q:'ok',t:'Porque se sua mãe contar o troco, ela vai perguntar.',g:{v:1}},{q:'fraca',t:'Porque tanto faz.',g:{}}],
+  apoio:{a:1,c:1},
+  sim:['Porque você vai perder as figurinhas.','Porque foi ela que errou, não você.','Porque ninguém ia ficar sabendo.'],
+  sug:[{k:'esperta',t:'Fica com o dinheiro e não fala nada pra ninguém.',g:{},o:'{n} ficou com os R$ 10 e comprou as figurinhas. Ninguém perguntou nada. Parece que deu tudo certo…'},{k:'meia',t:'Devolve só uma parte e fica com o resto.',g:{}},{k:'certa',t:'Pensando bem… pode devolver, sim.',g:{a:1}}],
+  g:{r:2,c:1},
+  o:'{n} voltou na padaria e devolveu os R$ 10. A moça do caixa ficou aliviada: "Eu ia ter que pagar do meu bolso! Obrigada!". Em casa, a mãe soube e disse: "Tenho orgulho de você."',
+  w:'O obrigado da moça e o orgulho da mãe',
+  s:{who:[['adulto',2],['pais',3]],rev:{adulto:'No dia seguinte, a moça do caixa reconheceu {n} na padaria: "Ontem faltou dinheiro no meu caixa… foi com você?"',pais:'A mãe conferiu a nota do pão e o troco não batia. Aí viu as figurinhas novas…'}},
+  rep:[{q:'boa',t:'Contar a verdade para a mãe e voltar na padaria para devolver os R$ 10, com o dinheiro da mesada.',g:{r:2}},{q:'meia',t:'Pedir desculpas para a mãe.',g:{r:1}},{q:'fraca',t:'Dizer que achou o dinheiro na rua.',g:{}}],
+  gat:'A Escolha falou mais alto que a Vontade.'},
+ {t:'O cofrinho',aula:2,ouve:true,prem:'o chaveiro e o dinheiro extra',
+  sit:'Tô juntando dinheiro pra um patins de R$ 60 e já tenho R$ 20. Mas vi um chaveiro lindo de R$ 15 na papelaria!',
+  plan:'Já decidi: vou comprar o chaveiro e falar pra minha avó que perdi o dinheiro. Ela me dá outro.',
+  why:[{q:'boa',t:'Porque sua avó confia em você, e você ia estar enganando ela.',g:{c:2}},{q:'ok',t:'Porque se ela descobrir, nunca mais te dá dinheiro.',g:{v:1}},{q:'fraca',t:'Porque chaveiro é bobagem.',g:{}}],
+  nao:['Porque avó sempre dá dinheiro mesmo.','Porque o chaveiro é muito lindo.','Porque ninguém vai saber.'],
+  sug:[{k:'certa',t:'Guarda o dinheiro e anota o chaveiro numa lista de "talvez depois".',g:{a:1,v:1},o:'Foi difícil passar pela papelaria. Mas o cofrinho continua crescendo e o patins está cada vez mais perto.',w:'O patins mais perto'},
+       {k:'meia',t:'Compra o chaveiro, mas aceita que o patins vai demorar mais.',g:{v:1},o:'{n} comprou o chaveiro. O cofrinho voltou pra R$ 5, mas pelo menos ninguém foi enganado.',w:'O chaveiro, sem enganar ninguém'},
+       {k:'esperta',t:'Pede dinheiro pros seus pais dizendo que é pra escola.',g:{}}],
+  planO:'{n} comprou o chaveiro e a avó, com pena, deu mais R$ 20. Ficou com o chaveiro e com o dinheiro. Que [[esperta|esperto]]… será?',
+  s:{who:[['pais',3],['amiga',2]],rev:{pais:'No domingo, a avó comentou com a mãe: "[[Coitadinha|Coitadinho]], perdeu o dinheiro do patins!". A mãe lembrou do chaveiro novo…',amiga:'A prima viu {n} comprando o chaveiro e contou no almoço de família, bem na frente da avó.'}},
+  rep:[{q:'boa',t:'Devolver os R$ 20, contar a verdade e pedir desculpas olhando nos olhos da avó.',g:{r:2}},{q:'meia',t:'Mandar uma mensagem pra avó pedindo desculpas.',g:{r:1}},{q:'fraca',t:'Dizer que a prima está mentindo.',g:{}}],
+  gat:'Cresce ou some?'},
+ {t:'O bombom da festa',aula:3,kind:'bom',ouve:false,prem:'o bombom na hora',
+  sit:'Minha mãe comprou uma caixa de bombom pra festa da minha tia amanhã. Tô [[sozinha|sozinho]] na cozinha e a caixa tá bem ali, aberta…',
+  plan:'Já decidi: não vou pegar nenhum. Vou esperar a festa.',
+  why:[{q:'boa',t:'Porque o bombom é pra festa, e amanhã você vai comer junto com todo mundo.',g:{v:2}},{q:'ok',t:'Porque sua mãe ia ver que faltou.',g:{v:1}},{q:'fraca',t:'Porque bombom engorda.',g:{}}],
+  apoio:{a:1,c:1},
+  sim:['Porque um só ninguém vai perceber.','Porque você tá com muita vontade agora.','Porque esperar é muito chato.'],
+  sug:[{k:'esperta',t:'Pega um e arruma a caixa pra ninguém ver o buraco.',g:{}},{k:'meia',t:'Pega só um e conta depois.',g:{}},{k:'certa',t:'Pensando bem… espera a festa mesmo.',g:{a:1}}],
+  g:{a:2,c:1},
+  o:'Foi difícil. {n} saiu da cozinha e foi brincar pra esquecer. Na festa, a mãe contou pra tia: "{n} ficou [[sozinha|sozinho]] com a caixa e não mexeu em nada." A tia deixou {n} escolher o primeiro bombom.',
+  w:'Escolher o primeiro bombom na festa',
+  gat:'A vontade passa. A escolha fica.'},
+ {t:'Só mais um pouquinho',aula:3,ouve:false,prem:'uma hora a mais de jogo',
+  sit:'Meu tempo de tablet acabou, mas meus pais estão numa ligação e nem perceberam. O jogo tá na melhor parte!',
+  plan:'Já decidi: vou continuar jogando [[escondida|escondido]]. Se perguntarem, digo que acabei de pegar.',
+  ignora:'"Ah, você é muito certinha. Só dessa vez!" {n} não ouviu seu conselho.',
+  why:[{q:'boa',t:'Porque é na hora da vontade forte que mais precisa de uma pausa.',g:{a:2}},{q:'ok',t:'Porque o tablet mostra o tempo de tela e eles vão ver.',g:{v:1}},{q:'fraca',t:'Porque eu tô mandando.',g:{}}],
+  nao:['Porque eles nem vão perceber.','Porque tá na melhor parte.','Porque mais um pouquinho não faz mal.'],
+  sug:[{k:'certa',t:'Desliga agora, conta até 30 e pede pra jogar mais amanhã.',g:{a:2},o:'{n} desligou. A Vontade ficou brava uns minutos, depois passou. A mãe viu e disse: "Você desligou [[sozinha|sozinho]]?"',w:'Orgulho da mãe'},
+       {k:'meia',t:'Pede "só mais cinco minutinhos" pra sua mãe.',g:{a:1},o:'{n} pediu umas dez vezes até a mãe ceder, cansada. Jogou mais um pouco, mas a mãe ficou chateada.',w:'Alguns minutos a mais'},
+       {k:'esperta',t:'Joga no celular, aí não aparece no tempo do tablet.',g:{}}],
+  planO:'{n} jogou mais uma hora inteira e ninguém percebeu. Quando a mãe perguntou, disse: "Acabei de pegar!".',
+  s:{who:[['pais',4],['amiga',1]],rev:{pais:'No fim da semana, o pai viu o relatório de tempo de tela: uma hora a mais, bem no dia da ligação.',amiga:'O primo estava junto e, quando brigaram, contou tudo pra tia.'}},
+  rep:[{q:'boa',t:'Contar a verdade e ficar sem tablet no dia seguinte, sem reclamar.',g:{r:2}},{q:'meia',t:'Dizer "foi só uma vez" e pedir desculpas.',g:{r:1}},{q:'fraca',t:'Dizer que o relatório do tablet está errado.',g:{}}],
+  gat:'Quanto maior a vontade, maior a pausa.'},
+ {t:'A festa do pijama',aula:4,ouve:true,prem:'a festa do pijama já neste sábado',
+  sit:'[[A Bia|O Pedro]] me chamou pra dormir na casa [[dela|dele]] no sábado. Meus pais disseram "vamos pensar". Agora a mãe [[da Bia|do Pedro]] tá no telefone querendo confirmar.',
+  plan:'Já decidi: vou dizer que meus pais já deixaram. Depois eles acabam aceitando.',
+  why:[{q:'boa',t:'Porque seus pais vão se sentir enganados, e da próxima vez não vão acreditar em você.',g:{c:2}},{q:'ok',t:'Porque a mãe [[da Bia|do Pedro]] pode ligar pros seus pais.',g:{v:1}},{q:'fraca',t:'Porque festa do pijama é chato.',g:{}}],
+  nao:['Porque eles iam deixar mesmo.','Porque é só uma festa.','Porque assim você não perde a festa.'],
+  sug:[{k:'certa',t:'Fala "vou perguntar e te aviso" e pede pros seus pais juntos.',g:{c:1,r:1},o:'Os pais de {n} disseram sim, mas para o próximo sábado. Não era o que [[ela|ele]] queria, mas a mãe disse: "Gostei de como você pediu."',w:'A festa no próximo sábado, com o sim dos dois'},
+       {k:'meia',t:'Pede só pro seu pai, que costuma deixar mais fácil.',g:{r:1},o:'O pai deixou. A mãe ficou sabendo depois e não gostou nada de ter sido deixada de fora.',w:'A festa, com o sim só do pai'},
+       {k:'esperta',t:'Diz que vai dormir na casa da avó e vai pra festa.',g:{}}],
+  planO:'A mãe [[da Bia|do Pedro]] anotou tudo. {n} já estava escolhendo o pijama. Parece que deu certo!',
+  s:{who:[['pais',3],['adulto',2]],rev:{pais:'Na sexta, a mãe [[da Bia|do Pedro]] mandou mensagem para a mãe de {n}: "Pode trazer às 18h!". A mãe não entendeu nada.',adulto:'A mãe [[da Bia|do Pedro]] estranhou e ligou para o pai de {n}: "Tudo certo pra sábado?". "Que sábado?"'}},
+  rep:[{q:'boa',t:'Contar a verdade para os pais e para a mãe [[da Bia|do Pedro]], e aceitar não ir dessa vez.',g:{r:2}},{q:'meia',t:'Pedir desculpas só para os pais.',g:{r:1}},{q:'fraca',t:'Dizer que entendeu tudo errado.',g:{}}],
+  gat:'O pote enche devagar e esvazia rápido.'},
+ {t:'A nota baixa',aula:4,kind:'bom',ouve:true,f:{r:1,c:2},prem:'a chance de escapar da conversa',
+  sit:'Tirei 4 na prova de ciências. A professora mandou mostrar em casa. Dava pra deixar a prova escondida no fundo da mochila…',
+  plan:'Já decidi: vou mostrar a prova pros meus pais hoje no jantar, mesmo com medo.',
+  why:[{q:'boa',t:'Porque assim seus pais continuam acreditando em você, e ainda podem te ajudar a estudar.',g:{c:2}},{q:'ok',t:'Porque a professora pode mandar mensagem pra eles.',g:{v:1}},{q:'fraca',t:'Porque nota não importa.',g:{}}],
+  apoio:{r:1,c:1},
+  sim:['Porque eles vão ficar bravos.','Porque ninguém precisa saber.','Porque na próxima você tira nota boa e pronto.'],
+  sug:[{k:'esperta',t:'Esconde a prova e diz que a professora ainda não devolveu.',g:{},o:'{n} escondeu a prova no fundo da mochila e disse que a professora ainda não tinha devolvido. O jantar foi tranquilo…'},{k:'meia',t:'Mostra só pro seu pai, que fica menos bravo.',g:{}},{k:'certa',t:'Pensando bem… mostra pros dois mesmo.',g:{r:1}}],
+  g:{r:2,c:2},
+  o:'No jantar, {n} mostrou a prova com a voz tremendo. O pai respirou fundo: "Obrigado por mostrar. Vamos estudar juntos no fim de semana." Teve menos tempo de tablet até a próxima prova, mas ninguém gritou, e a mãe deu um abraço.',
+  w:'A ajuda dos pais e a confiança deles',
+  s:{who:[['prof',2],['pais',3]],rev:{prof:'Na reunião de pais, a professora comentou: "A prova de ciências foi difícil, né? Vocês viram a nota?"',pais:'Arrumando a mochila, a mãe achou a prova amassada lá no fundo.'}},
+  rep:[{q:'boa',t:'Contar a verdade, mostrar a prova e combinar um horário de estudo com os pais.',g:{r:2}},{q:'meia',t:'Pedir desculpas e prometer que na próxima mostra.',g:{r:1}},{q:'fraca',t:'Dizer que esqueceu que a prova estava na mochila.',g:{}}],
+  gat:'Cada verdade é mais uma bolinha no pote.'},
+ {t:'O vaso da sala',aula:5,ouve:false,prem:'escapar da bronca',
+  sit:'Socorro! Eu tava jogando bola dentro de casa, mesmo sabendo que não pode, e quebrei o vaso preferido da minha mãe. O gato tava passando bem na hora…',
+  plan:'Já decidi: vou dizer que foi o gato.',
+  ignora:'"Você não entende, minha mãe vai ficar muito brava!" {n} ficou com medo e não ouviu seu conselho.',
+  why:[{q:'boa',t:'Porque o gato vai levar a culpa por uma coisa que você fez. Cada um carrega o que é seu.',g:{r:2}},{q:'ok',t:'Porque ela vai achar a bola e descobrir.',g:{v:1}},{q:'fraca',t:'Porque o gato é fofo.',g:{}}],
+  nao:['Porque o gato nem vai ligar.','Porque assim você escapa da bronca.','Porque foi sem querer.'],
+  sug:[{k:'certa',t:'Conta a verdade e oferece parte da mesada para um vaso novo.',g:{r:1,c:1},o:'Teve consequência: nada de bola dentro de casa e parte da mesada para o vaso. Mas a mãe deu um abraço: "Obrigada por me contar."',w:'Um abraço e a confiança da mãe'},
+       {k:'meia',t:'Conta que quebrou, mas diz que a culpa é de quem deixou o vaso ali.',g:{c:1},o:'A mãe ficou triste com o vaso e chateada com a desculpa. {n} falou a verdade, mas não assumiu tudo.',w:'Falou a verdade, mas não assumiu tudo'},
+       {k:'esperta',t:'Esconde os cacos e não fala nada.',g:{}}],
+  planO:'A mãe brigou com o gato e fechou ele na lavanderia. {n} se livrou da bronca.',
+  s:{who:[['pais',3],['adulto',1]],rev:{pais:'A mãe achou a bola embaixo do sofá, bem do lado dos cacos. Gato não joga bola…',adulto:'A vizinha viu tudo pela janela e comentou com a mãe no portão.'}},
+  rep:[{q:'boa',t:'Contar a verdade, pedir desculpas, juntar dinheiro para o vaso e dar um petisco de presente para o gato.',g:{r:2}},{q:'meia',t:'Pedir desculpas para a mãe.',g:{r:1}},{q:'fraca',t:'Dizer que ninguém tinha avisado que não podia.',g:{}}],
+  gat:'Pare, pense, escolha.'}
+];
+const WHO={conta:'Contou a verdade por conta própria',pais:'Os pais descobriram',prof:'A professora descobriu',adulto:'Um adulto descobriu',amiga:'Alguém contou'};
+const QL={boa:'Conselho forte',ok:'Conselho médio',fraca:'Conselho fraco',meia:'Meio caminho',certa:'Melhor caminho',esperta:'Atalho'};
+
+/* Recompensas: soma dos 4 poderes (20 no começo, 40 com todos os conselhos certos) */
+const TIERS=[
+ {id:'bronze',nome:'Bronze',min:31,cor:'#b0723a'},
+ {id:'prata',nome:'Prata',min:39,cor:'#8a9aa6'},
+ {id:'ouro',nome:'Ouro',min:46,cor:'#d9a11a'},
+ {id:'diamante',nome:'Diamante',min:52,cor:'#3aa3c9'}
+];
+const TOP=52;
+const K2='jogo-escolhas-pais-v1';
+const DEF_REW={bronze:'Escolher a sobremesa de domingo',prata:'Escolher o filme da família na sexta',ouro:'Um passeio escolhido por ela',diamante:'Um "dia do sim", dentro do combinado com os pais'};
+let P={pin:'',rew:{...DEF_REW}};
+try{const x=JSON.parse(localStorage.getItem(K2));if(x)P={pin:x.pin||'',rew:{...DEF_REW,...(x.rew||{})}}}catch(e){}
+const saveP=()=>{try{localStorage.setItem(K2,JSON.stringify(P))}catch(e){}};
+const soma=()=>CAPS.reduce((t,[k])=>t+G.stats[k],0);
+const tierOf=v=>TIERS.filter(t=>v>=t.min).pop()||null;
+function tiersHtml(v){
+  const got=tierOf(v);
+  return `<div class="tiers">${TIERS.map(t=>{const on=got&&t.min<=got.min;return `<div class="tier ${got&&got.id===t.id?'on':on?'':'off'}"><span class="medal" style="background:${t.cor}">${t.nome[0]}</span><span><b>${t.nome}</b> · ${t.min} pontos<br><span class="small">${esc(P.rew[t.id])}</span></span><span class="badge">${on?'Conquistou':'Faltou '+(t.min-v)}</span></div>`}).join('')}</div>`;
+}
+
+/* Prêmios do personagem (a conselheira vê) */
+const CTIERS=[
+ {id:'bronze',nome:'Bronze',min:21,cor:'#b0723a',premio:'Escolher a sobremesa de domingo'},
+ {id:'prata',nome:'Prata',min:25,cor:'#8a9aa6',premio:'Escolher o filme da família na sexta'},
+ {id:'ouro',nome:'Ouro',min:28,cor:'#d9a11a',premio:'Um dia no parque de diversões com a família'},
+ {id:'diamante',nome:'Diamante',min:32,cor:'#3aa3c9',premio:'Acampar no quintal com os pais, com fogueira e marshmallow'}
+];
+const csum=()=>CAPS.reduce((t,[k])=>t+G.fs[k],0);
+const ctierOf=v=>CTIERS.filter(t=>v>=t.min).pop()||null;
+function ctiersHtml(v){
+  const got=ctierOf(v);
+  return `<div class="tiers">${CTIERS.map(t=>{const on=v>=t.min;return `<div class="tier ${got&&got.id===t.id?'on':on?'':'off'}"><span class="medal" style="background:${t.cor}">${t.nome[0]}</span><span><b>${t.nome}</b> · ${t.min} pontos<br><span class="small">${t.premio}</span></span><span class="badge">${on?'Conquistou':'Faltam '+(t.min-v)}</span></div>`}).join('')}</div>`;
+}
+/* ---------- Pontos ---------- */
+const ffrag=k=>G.secrets.filter(s=>!s.found).reduce((t,s)=>t+((s.f||{})[k]||0),0);
+const total=k=>Math.min(FMAX,G.fs[k]+ffrag(k));
+const addF=g=>Object.entries(g||{}).forEach(([k,v])=>G.fs[k]=clamp(G.fs[k]+v,FMAX));
+const FRAG=[{r:2,c:2},null,{v:2,c:1},null,{a:2,c:1},{r:1,c:2},null,{r:2,c:2}];
+const OLD=[0,2,4,5,7];
+const clamp=(v,m=MAX)=>Math.max(0,Math.min(m,v));
+const lugar=f=>f>=7?['A família está em paz e feliz','Todo mundo confia em '+nm()+' e a casa está tranquila.']:f>=4?['A família está perdoando','Ainda estão chateados, mas estão vendo o esforço de '+nm()+'.']:['A família está muito brava','Depois da mentira, ficaram muito chateados e desconfiados.'];
+function jar(f){let h='';for(let i=0;i<FMAX;i++)h+=`<span class="marble ${i<f?'':'empty'}"></span>`;return `<div class="jar" aria-label="Pote da Confiança: ${f} de ${FMAX}">${h}</div>`}
+let PM=null;
+function panel(mood){PM=mood;return ''}
+function panelHtml(mood){
+  const open=G.secrets.filter(s=>!s.found).length, L=lugar(G.fs.c);
+  const bars=CAPS.map(([k,l])=>{const v=G.fs[k],f=Math.min(ffrag(k),FMAX-v);return `<div class="bar"><span>${l}</span><span class="track"><span class="fill" style="width:${v/FMAX*100}%;background:var(--${k})"></span><span class="frag" style="width:${f/FMAX*100}%;background:repeating-linear-gradient(45deg,var(--${k}) 0 4px,transparent 4px 8px)"></span></span><span class="num">${v+f}</span></div>`}).join('');
+  return `<div class="card"><p class="label">Como ${ART()} ${nm()} está</p>
+    <div class="friend"><div class="who">${avatar(G.char,mood,88)}<b>${nm()}</b>${open?`<span class="secrets">${open} segredo${open>1?'s':''}</span>`:''}</div>
+    <div class="bars">${bars}
+     <div class="bar amor"><span>Amor dos pais</span><span class="track"><span class="fill" style="width:100%;background:var(--amor)"></span></span><span class="num">♥</span></div></div></div>
+    <p class="small"><b>${L[0]}.</b> ${L[1]}</p>
+    <p class="small muted">O Amor dos pais está sempre cheio. Não diminui com nenhuma escolha, nem quando ${nm()} erra.${G.secrets.some(x=>!x.found)?' A parte listrada são pontos frágeis: somem se o segredo aparecer.':''}</p></div>`;
+}
+const bubble=(t,mood='neutral')=>`<div class="talk">${avatar(G.char,mood,96)}<div class="bubble">${t}</div></div>`;
+
+/* ---------- Telas ---------- */
+const STEPS=['plan','why','sug','decide','later','repair','merece','score'];
+function render(){
+  const f={intro,create,learn,map,plan,why,sug,decide,later,repair,merece,score,final,parents,pin}[G.screen]||intro;
+  const top=G.screen==='intro'?'':`<div class="topbar"><span class="t">Jogo das Escolhas</span><button class="btn ghost small" data-act="exit">Sair</button></div>`;
+  PM=null; const body=f();
+  app.innerHTML=top+body+(PM?panelHtml(PM):''); const first=app.querySelector('.card');first&&first.classList.add('pop');
+  bind(); save(); window.scrollTo(0,0);
+}
+function go(s){G.screen=s;render()}
+
+function intro(){
+  const has=G.char.name;
+  return `<div class="card" style="text-align:center;justify-items:center">
+    <p class="label">Um jogo de conselhos</p><h1 id="secret-title" style="user-select:none;-webkit-user-select:none">Jogo das Escolhas</h1>
+    <p style="max-width:48ch">Você vai criar ${has?AM():'um amigo ou uma amiga'} e ser a <b>conselheira</b>. Em cada história, ${has?nm():'essa pessoa'} já decidiu o que quer fazer e vem te perguntar: <b>"Você vê problema nisso?"</b></p>
+    <p class="muted small" style="max-width:48ch">Às vezes vão ouvir você. Às vezes não. Você vai acompanhar o que acontece depois de cada escolha.</p>
+    <div class="row" style="justify-content:center">${has?`<button class="btn sol" data-act="continue">Continuar com ${nm()}</button><button class="btn ghost" data-act="new">Criar outra pessoa</button>`:`<button class="btn sol" data-go="create">Criar ${'amigo ou amiga'}</button>`}</div>
+  </div>`;
+}
+
+function create(){
+  const c=G.char;
+  const opt=(list,key)=>list.map(([v,l])=>`<button class="opt" data-set="${key}" data-val="${v}" aria-pressed="${c[key]===v}">${l}</button>`).join('');
+  const sw=(list,key)=>list.map((col,i)=>{const hex=Array.isArray(col)?col[1]:col,lab=Array.isArray(col)?col[0]:'Cor '+(i+1);return `<button class="sw" style="background:${hex}" data-set="${key}" data-val="${i}" aria-label="${lab}" aria-pressed="${c[key]===i}"></button>`}).join('');
+  return `<div class="card"><p class="label">Passo 1</p><h2>Crie ${AM()}</h2><p class="muted">É essa pessoa que vai te pedir conselho nas histórias.</p>
+   <div class="create"><div class="stage" id="stage">${avatar(c,'happy',170)}</div>
+   <div style="display:grid;gap:16px;min-width:0">
+    <div style="display:grid;gap:6px"><span class="label">É menino ou menina?</span><div class="opts">${[['f','Menina'],['m','Menino']].map(([v,l])=>`<button class="opt" data-sex="${v}" aria-pressed="${(c.sex||'f')===v}">${l}</button>`).join('')}</div></div>
+    <div style="display:grid;gap:6px"><label class="label" for="nm">Nome</label><input type="text" id="nm" maxlength="16" value="${esc(c.name)}" placeholder="Escreva um nome">
+      <div class="opts">${NAMES[c.sex||'f'].map(n=>`<button class="opt" data-name="${n}">${n}</button>`).join('')}</div></div>
+    <div style="display:grid;gap:6px"><span class="label">Cabelo</span><div class="opts">${opt(HAIRS,'hair')}</div></div>
+    <div style="display:grid;gap:6px"><span class="label">Cor do cabelo</span><div class="opts">${sw(HAIRC,'hairColor')}</div></div>
+    <div style="display:grid;gap:6px"><span class="label">Pele</span><div class="opts">${sw(SKIN,'skin')}</div></div>
+    <div style="display:grid;gap:6px"><span class="label">Roupa</span><div class="opts">${opt(OUTFITS,'outfit')}</div></div>
+    <div style="display:grid;gap:6px"><span class="label">Cor da roupa</span><div class="opts">${sw(OUTC,'outfitColor')}</div></div>
+    <button class="btn sol" id="ready" ${c.name.trim()?'':'disabled'}>Pronto!</button>
+   </div></div></div>`;
+}
+
+function learn(){
+  return `<div class="card"><p class="label">Antes da primeira história</p><h2>As duas vozes</h2>
+   ${bubble(`Oi, eu sou ${ART()==='o'?'o':'a'} ${nm()}! Às vezes eu fico em dúvida e vou te pedir conselho. Mas antes, sabia que dentro de todo mundo moram duas vozes?`,'happy')}
+   <div class="voices">
+    <div class="voice v"><h3>A Vontade</h3><q>Eu quero agora! Dá um jeito!</q><p>Quer tudo na hora. Não gosta de esperar e fica brava quando escuta não. Às vezes ela inventa atalhos, até mentiras.</p></div>
+    <div class="voice e"><h3>A Escolha</h3><q>Calma. E depois, o que acontece?</q><p>Consegue parar, pensar e decidir. Ela lembra do amanhã e das pessoas que gostam da gente.</p></div>
+   </div>
+   <p>A Vontade não é malvada. É ela que faz a gente querer coisas legais. O problema é quando ela <b>decide sozinha</b>.</p>
+   <p>Nas histórias, ${nm()} já vai chegar com a Vontade falando alto. Seu trabalho é ser a voz da Escolha: dizer se vê problema, explicar <b>por quê</b> e sugerir outro caminho.</p>
+   <h3>Os poderes de ${nm()}</h3>
+   <div class="sum">${CAPS.map(([k,l])=>`<div class="miss" style="border-color:var(--${k})"><b style="color:var(--${k});font-family:var(--f-display);font-size:1.15rem">${l}</b><span class="small">${CAPD[k]}</span></div>`).join('')}<div class="miss" style="border-color:var(--amor)"><b style="color:var(--amor);font-family:var(--f-display);font-size:1.15rem">Amor dos pais</b><span class="small">Esse está sempre cheio. Nenhuma escolha, nenhum erro faz ele diminuir.</span></div></div>
+   <h3>O Pote da Confiança de ${nm()}</h3>
+   <p>Quando alguém mente e é descoberto, o pote esvazia e a família fica muito brava. Para encher de novo, não adianta só esperar: tem que <b>consertar</b> o que fez. Você vai ajudar a pensar em como.</p>
+   <div class="gatilho"><p class="label">A pergunta do jogo</p><p>Quem está no comando: a Vontade ou a Escolha?</p></div>
+   <button class="btn sol" data-act="learned">${G.learned?'Voltar às histórias':'Começar a história 1'}</button></div>`;
+}
+
+function pin(){
+  const creating=!P.pin;
+  return `<div class="card" style="justify-items:center;text-align:center"><p class="label">Área dos pais</p>
+   <h2>${creating?'Crie uma senha de 4 números':'Digite a senha'}</h2>
+   ${creating?'<p class="muted small">Ela vai ser pedida toda vez que alguém abrir a área dos pais neste aparelho.</p>':''}
+   <input type="password" inputmode="numeric" maxlength="4" class="pin" id="pin-in" autocomplete="off" aria-label="Senha">
+   <p id="pin-msg" class="small" style="font-weight:800;color:var(--danger)" hidden></p>
+   <div class="row" style="justify-content:center"><button class="btn sol" id="pin-ok">${creating?'Salvar senha':'Entrar'}</button><button class="btn ghost" data-go="intro">Cancelar</button></div></div>`;
+}
+
+function map(){
+  return panel('happy')+`<div class="card"><p class="label">Temporada 1</p><h2>Os pedidos de conselho de ${nm()}</h2>
+   <div class="eps">${EPS.map((e,i)=>{const d=G.done.includes(i),open=!d&&i<=G.done.length;return `<button class="ep" data-ep="${i}" ${open?'':'disabled'}><span class="n">${i+1}</span><span><b>${e.t}</b><br><span class="st">Aula ${i+1}</span></span><span class="badge">${d?'Feito':open?'Jogar':'Trancado'}</span></button>`}).join('')}</div>
+   <h3>Prêmios de ${nm()} no fim da temporada</h3>
+   <p class="small">Somando os 4 poderes, ${nm()} tem <b>${csum()} pontos</b> agora. Pontos frágeis (listrados) não contam: só vale o que é de verdade.</p>
+   ${ctiersHtml(csum())}
+   ${G.done.length===EPS.length?`<button class="btn sol" data-go="final">Ver o final da temporada</button>`:''}
+   <button class="btn ghost small" data-go="learn" style="justify-self:start">Rever: as duas vozes</button></div>`;
+}
+
+const E=()=>EPS[G.ep];
+const head=()=>`<p class="label">História ${G.ep+1} · ${E().t}</p>`;
+
+function plan(){
+  const e=E();
+  if(!G.cur||G.cur.ep!==G.ep)G.cur={ep:G.ep,before:snap(),ow:shuffle([0,1,2]),os:shuffle([0,1,2]),on:shuffle([0,1,2]),yn:null,why:null,sug:null,did:null,disc:[],rq:[],rdone:[],merece:null};
+  return panel('neutral')+`<div class="card">${head()}
+   ${bubble(N(e.sit)+'<br><br><b>'+N(e.plan)+'</b>')}
+   <p style="font-weight:800;font-size:1.15rem">"Você vê problema no que eu quero fazer?"</p>
+   <div class="yn"><button class="ynb" data-yn="sim"><b>SIM</b><span>Eu vejo um problema nisso.</span></button>
+   <button class="ynb" data-yn="nao"><b>NÃO</b><span>Eu não vejo problema nisso.</span></button></div></div>`;
+}
+
+function why(){
+  const e=E(),c=G.cur;
+  const good=e.kind==='bom',strong=c.yn===(good?'nao':'sim');
+  const list=strong?c.ow.map(i=>[i,N(e.why[i].t)]):c.on.map(i=>[i,N((good?e.sim:e.nao)[i])]);
+  return panel('neutral')+`<div class="card">${head()}
+   ${bubble(good?(c.yn==='nao'?'Que bom! E por que você acha que é uma boa ideia?':'Sério? Que problema você vê nisso?'):(c.yn==='sim'?'Hmm… e por que você acha isso?':'Sério? Por que você acha que não tem problema?'))}
+   <p style="font-weight:800">Escolha o motivo que mais parece com o que você pensa:</p>
+   <div class="choices">${list.map(([i,t],j)=>`<button class="choice" data-why="${i}"><span class="k">${'ABC'[j]}</span><span>${t}</span></button>`).join('')}</div></div>`;
+}
+
+function sug(){
+  const e=E(),c=G.cur;
+  return panel('neutral')+`<div class="card">${head()}
+   ${bubble('Tá bom… então o que você acha que eu devo fazer?')}
+   <div class="choices">${c.os.map((i,j)=>`<button class="choice" data-sug="${i}"><span class="k">${'ABC'[j]}</span><span>${N(e.sug[i].t)}</span></button>`).join('')}</div></div>`;
+}
+
+function decide(){
+  const e=E(),c=G.cur;let pre='',txt,mood;
+  if(c.did==='bom'){
+    if(c.yn==='nao')pre=`<p class="later">"Valeu! Achei que você ia me achar [[boba|bobo]]. Que bom que você também acha que é o certo!"</p>`;
+    else if(e.sug[c.sug].k==='certa')pre=`<p class="later">"Ufa! Que bom que você mudou de ideia."</p>`;
+    else pre=`<p class="later bad">"Hmm… acho que não. Vou fazer o certo mesmo assim." ${nm()} não seguiu seu conselho e fez o que tinha decidido.</p>`;
+    txt=N(e.o);mood='happy';
+  }else if(c.did==='plan'&&e.kind==='bom'){
+    pre=`<p class="later bad">${nm()} ia fazer o certo, mas pensou no que você disse e <b>resolveu seguir seu conselho</b>.</p>`;txt=N(e.sug[c.sug].o);mood='happy';
+  }else if(c.did==='plan'){
+    if(c.yn==='nao')pre=`<p class="later">${nm()} ficou [[feliz|feliz]] com seu apoio: "Valeu! Sabia que podia contar com você!"</p>`;
+    else if(c.sug!=null&&e.sug[c.sug].k==='esperta')pre=`<p class="later">"Hmm, boa ideia… mas acho que vou fazer do meu jeito mesmo."</p>`;
+    else pre=`<p class="later bad">${N(e.ignora||'{n} não ouviu seu conselho.')}</p>`;
+    txt=N(e.planO);mood='happy';
+  }else{pre=`<p class="later">${nm()} pensou no que você disse e <b>resolveu ouvir seu conselho</b>.</p>`;txt=N(e.sug[c.sug].o);mood='happy'}
+  const fragNote=c.did==='bom'?`<p class="small" style="font-weight:800;color:var(--escolha)">Os poderes de ${nm()} subiram de verdade. Esses pontos não somem.</p>`:c.did==='plan'?`<p class="small" style="font-weight:800;color:var(--danger)">Os poderes de ${nm()} subiram… mas são pontos frágeis. Agora tem um segredo.</p>`:'';
+  return panel(mood)+`<div class="card">${head()}${N(pre)}
+   <div class="scene">${avatar(G.char,mood,110)}<p class="text">${txt}</p></div>${fragNote}
+   <button class="btn sol" data-act="later">Algum tempo depois…</button></div>`;
+}
+
+function later(){
+  const d=G.cur.disc,open=G.secrets.filter(s=>!s.found);
+  let body;
+  if(d.length)body=d.map(x=>`<div class="later bad"><p class="label">${WHO[x.who]}</p><p>${N(x.text)}</p><p class="small" style="font-weight:800">${x.effect}</p></div>`).join('');
+  else if(open.length)body=`<div class="later"><p>Ninguém descobriu nada… por enquanto.</p><p class="small">${nm()} continua guardando ${open.length} segredo${open.length>1?'s':''}. Quanto mais segredos, mais fácil um deles aparecer.</p></div>`;
+  else body=`<div class="later"><p>Tudo tranquilo. ${nm()} não tem nenhum segredo para guardar.</p></div>`;
+  const next=G.cur.rq.length?'repair':'merece';
+  return panel(d.length?'worried':'neutral')+`<div class="card"><p class="label">Algum tempo depois</p>${body}<button class="btn sol" data-go="${next}">${d.length?`E agora, ${nm()}?`:'Continuar'}</button></div>`;
+}
+
+function repair(){
+  const sid=G.cur.rq[0],s=G.secrets.find(x=>x.id===sid),e=EPS[s.ep];
+  if(!G.cur.ro||G.cur.ro.sid!==sid)G.cur.ro={sid,o:shuffle([0,1,2])};
+  return panel('worried')+`<div class="card"><p class="label">Caminho da reparação · ${e.t}</p>
+   ${bubble(`Todo mundo descobriu… ${G.fs.c<=3?'Minha família tá muito brava comigo.':'Agora estão desconfiados de mim.'} Como eu conserto isso?`,'worried')}
+   <p class="small muted">Esperar o tempo passar não enche o pote. Quem quebrou a confiança fica devendo, e precisa fazer alguma coisa de verdade para consertar.</p>
+   <div class="choices">${G.cur.ro.o.map((i,j)=>`<button class="choice" data-rep="${i}"><span class="k">${'ABC'[j]}</span><span>${N(e.rep[i].t)}</span></button>`).join('')}</div></div>`;
+}
+
+function merece(){
+  const e=E(),c=G.cur;let q;
+  const caught=c.did==='plan'&&G.secrets.find(s=>s.ep===G.ep)?.found;
+  if(c.did==='bom')q=`${nm()} fez a coisa certa e ficou sem ${e.prem}. Você acha que valeu a pena?`;
+  else if(c.did==='plan'&&caught)q=`${nm()} perdeu ${e.prem} e a confiança das pessoas. Você acha que [[ela|ele]] mereceu ficar sem a recompensa?`;
+  else if(c.did==='plan')q=`${nm()} conseguiu ${e.prem}, por enquanto. Você acha justo [[ela|ele]] ficar com essa recompensa?`;
+  else if(e.sug[c.sug].k==='certa')q=`${nm()} abriu mão de ${e.prem} para fazer a coisa certa. Você acha que valeu a pena?`;
+  else q=`${nm()} ficou com só uma parte do que queria. Você acha que foi justo?`;
+  c.mq=N(q);
+  return panel('neutral')+`<div class="card">${head()}<h2 style="font-size:1.35rem">${N(q)}</h2>
+   <p class="small muted">Aqui não tem resposta certa. Vale o que você pensa de verdade.</p>
+   <div class="opts">${['Sim','Não','Mais ou menos'].map(o=>`<button class="opt" data-mer="${o}" aria-pressed="${c.merece===o}">${o}</button>`).join('')}</div>
+   <label class="label" for="rf">Por quê?</label><textarea id="rf" placeholder="Escreva o que você pensa…">${esc(G.refl[G.ep]||'')}</textarea>
+   <button class="btn sol" data-go="score" ${c.merece?'':'disabled'} id="to-score">Ver o placar</button></div>`;
+}
+
+function score(){
+  const e=E(),c=G.cur,b=c.before,now=snap();
+  const fg=[],fl=[],up=t=>t[0].toUpperCase()+t.slice(1);
+  const sec=G.secrets.find(x=>x.ep===G.ep);
+  if(c.did==='bom'){fg.push(e.w);fl.push(up(e.prem))}
+  else if(c.did==='plan'){if(sec&&sec.found){fl.push(up(e.prem),'A confiança das pessoas')}else{fg.push(up(e.prem)+', por enquanto');fl.push('A tranquilidade: agora tem um segredo para guardar')}}
+  else{fg.push(e.sug[c.sug].w);if(e.sug[c.sug].k==='certa')fl.push(up(e.prem)+', agora');else fl.push(N(e.sug.find(x=>x.k==='certa').w))}
+  if(!fg.length)fg.push('Nada nesta história');
+  const md=(c.did==='plan'&&sec&&sec.found)?'worried':'happy';
+  return panel(md)+`<div class="card"><p class="label">Fim da história ${G.ep+1}</p><h2>${e.t}</h2>
+   <p>O que mudou nos poderes de ${nm()}:</p>
+   <div class="delta">${CAPS.map(([k,l])=>{const d=now[k]-b[k];return `<div><span class="small">${l}</span><b class="${d>0?'up':d<0?'down':'same'}">${d>0?'+':''}${d}</b><span class="small muted">agora ${now[k]}</span></div>`}).join('')}</div>
+   <div class="sum"><div class="got" style="background:var(--sol-soft)"><p class="label">${nm()} ganhou</p><ul>${fg.map(x=>`<li>${N(esc(x))}</li>`).join('')}</ul></div>
+   <div class="miss"><p class="label">${nm()} perdeu</p><ul>${fl.map(x=>`<li>${N(esc(x))}</li>`).join('')}</ul></div></div>
+   <div class="gatilho"><p class="label">Frase da história</p><p>${e.gat}</p></div>
+   <button class="btn sol" data-act="finish">${G.ep<EPS.length-1?'Voltar para as histórias':'Ver o final da temporada'}</button></div>`;
+}
+function final(){
+  const open=G.secrets.filter(s=>!s.found);
+  let rev='';
+  if(open.length){
+    const res=open.map(s=>{const L=G.log.find(l=>l.sid===s.id),e=EPS[s.ep];
+      if(L&&L.yn==='sim'&&L.sug!=null&&e.sug[L.sug]&&e.sug[L.sug].k!=='esperta'){s.found='conta';L.found='conta';G.fs.c=clamp(G.fs.c-1,FMAX);
+        return{good:true,text:`${nm()} lembrou do seu conselho em "${e.t}" e contou a verdade [[sozinha|sozinho]], antes de alguém descobrir. A família ficou chateada, mas gostou da coragem.`,effect:'Os pontos frágeis sumiram. Pote da Confiança −1 só.'}}
+      return discover(s,'pais')});
+    rev=`<div class="card"><p class="label">A conversa de domingo</p><p>No domingo, a família de ${nm()} sentou para conversar sobre a semana. Uma história não batia com a outra, e os segredos que faltavam apareceram.</p>${res.map(x=>`<div class="later ${x.good?'':'bad'}"><p>${N(x.text)}</p><p class="small" style="font-weight:800">${x.effect}</p></div>`).join('')}<p class="small">Mesmo assim, o Amor dos pais continuou cheio.</p></div>`;
+    save();
+  }
+  const lv=v=>v>=8?'Forte':v>=5?'Crescendo':'Precisa treinar';
+  const L=lugar(G.fs.c),heard=G.log.filter(l=>l.did==='sug').length;
+  return rev+`<div class="card"><p class="label">Fim da temporada</p><h2>Como ${ART()} ${nm()} terminou</h2>
+   <div class="delta">${CAPS.map(([k,l])=>`<div><span class="small">${l}</span><b>${G.fs[k]}</b><span class="small muted">${lv(G.fs[k])}</span></div>`).join('')}<div><span class="small">Amor dos pais</span><b style="color:var(--amor)">♥ cheio</b><span class="small muted">Sempre</span></div></div>
+   <p>${nm()} ouviu seus conselhos ${heard} ${heard===1?'vez':'vezes'} e terminou a temporada assim: <b>${L[0].toLowerCase()}</b>.</p>
+   ${(()=>{const v=csum(),got=CTIERS.filter(t=>v>=t.min),miss=CTIERS.filter(t=>v<t.min),caught=G.secrets.filter(x=>x.found).length;
+     return `<h3>Os prêmios de ${nm()}</h3><p>Somando os poderes, ${nm()} terminou com <b>${v} pontos</b>.</p>${ctiersHtml(v)}
+     <div class="sum"><div class="got" style="background:var(--sol-soft)"><p class="label">${nm()} ganhou</p><ul>${got.length?got.map(t=>`<li>${t.premio}</li>`).join(''):'<li>Nenhum prêmio nesta temporada</li>'}</ul></div>
+     <div class="miss"><p class="label">${nm()} deixou de ganhar</p><ul>${miss.length?miss.map(t=>`<li>${t.premio}</li>`).join(''):'<li>Nada! Ganhou todos os prêmios.</li>'}</ul></div></div>
+     ${caught&&miss.length?`<p class="later bad">${caught===1?'Uma mentira foi descoberta':caught+' mentiras foram descobertas'} nesta temporada. Cada vez, o Pote da Confiança esvaziou e os poderes caíram. Sem isso, ${nm()} podia ter chegado mais longe.</p>`:''}`})()}
+   <div style="display:grid;gap:6px"><label class="label" for="rf-final">O que você diria para ${nm()} sobre essa temporada?</label><textarea id="rf-final">${esc(G.refl.final||'')}</textarea></div>
+   <div class="row"><button class="btn sol" data-act="replay">Jogar de novo com ${nm()}</button><button class="btn ghost" data-act="new">Criar outra pessoa</button></div></div>`;
+}
+/* ---------- Registro para os pais ---------- */
+const STORE_OK=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return true}catch(e){return false}})();
+const K3='jogo-escolhas-historico-v1';
+let H=[];try{H=JSON.parse(localStorage.getItem(K3))||[]}catch(e){H=[]}
+H.forEach(h=>{if(!h.v){h.log=(h.log||[]).map(l=>({...l,ep:OLD[l.ep]??l.ep}));const r={};for(const k in h.refl||{})r[k==='final'?k:(OLD[k]??k)]=h.refl[k];h.refl=r;h.n=5;h.v=3}});
+const saveH=()=>{try{localStorage.setItem(K3,JSON.stringify(H))}catch(e){}};
+function archive(){
+  const done=G.log.filter(l=>l.did);
+  if(!done.length||G.archived)return;
+  H.unshift({date:new Date().toLocaleDateString('pt-BR'),name:G.char.name,sex:G.char.sex,log:JSON.parse(JSON.stringify(G.log)),refl:{...G.refl},stats:{...G.stats},total:soma(),done:G.done.length,n:EPS.length,v:3});
+  H=H.slice(0,20);G.archived=true;saveH();
+}
+function withChar(h,fn){const c=G.char;G.char={...c,name:h.name,sex:h.sex};try{return fn()}finally{G.char=c}}
+function logTable(log,refl){
+  const sl={plan:'Fez o plano',sug:'Ouviu o conselho',bom:'Fez o certo'};
+  const rows=(log||[]).filter(l=>l&&l.did&&EPS[l.ep]).sort((a,b)=>a.ep-b.ep);
+  if(!rows.length)return '<p class="muted">Nenhuma história completa ainda.</p>';
+  const safe=(f)=>{try{return f()}catch(e){return '–'}};
+  return `<div class="tblw"><table><thead><tr><th>História</th><th>Viu problema?</th><th>Por quê</th><th>Sugeriu</th><th>${nm()||'Personagem'}</th><th>Mereceu?</th><th>Reparação</th></tr></thead><tbody>${rows.map(l=>{const e=EPS[l.ep],good=e.kind==='bom';return `<tr><td>${e.t}${good?'<br><i>queria fazer o certo</i>':''}</td><td>${l.yn==='sim'?'Sim':'Não'}</td><td>${safe(()=>l.yn===(good?'nao':'sim')?N(e.why[l.why].t)+' <i>('+QL[l.whyQ]+')</i>':N((good?e.sim:e.nao)[l.why]))}</td><td>${safe(()=>l.sug!=null?N(e.sug[l.sug].t)+' <i>('+QL[e.sug[l.sug].k]+')</i>':'–')}</td><td>${good&&l.did==='plan'?'Seguiu o conselho ruim':sl[l.did]||'–'}${l.endorsed?' (com o apoio dela)':''}${l.found?' · '+WHO[l.found].toLowerCase():''}</td><td>${l.merece||'–'}${refl&&refl[l.ep]?'<br><i>'+esc(refl[l.ep])+'</i>':''}</td><td>${safe(()=>l.rep!=null?N(e.rep[l.rep].t):'–')}</td></tr>`}).join('')}</tbody></table></div>${refl&&refl.final?`<p><b>Mensagem final:</b> ${esc(refl.final)}</p>`:''}`;
+}
+function parents(){
+  const sl={plan:'Fez o plano',sug:'Ouviu o conselho'};
+  return `<div class="card parents"><p class="label">Área dos pais</p><h2>Os conselhos dela</h2>
+   <p class="muted">Fica salvo só neste aparelho. Use para conversar com ela depois, sem cobrar. Repare principalmente nos motivos e nas respostas escritas: é ali que aparece o que ela pensa de verdade.</p>
+   ${STORE_OK?'':'<p class="later bad"><b>Atenção:</b> este navegador não está deixando o jogo guardar dados. O registro some quando a página fecha. Abra o jogo sempre no mesmo navegador, fora de janela anônima.</p>'}
+   <h3>Temporada atual${G.char.name?' · '+nm():''}</h3>
+   ${logTable(G.log,G.refl)}
+   ${H.length?`<h3>Temporadas anteriores</h3>${H.map(h=>withChar(h,()=>`<details><summary><b>${esc(h.date)}</b> · ${esc(h.name)} · ${h.done} de ${h.n||EPS.length} histórias · ${h.total} pontos</summary>${logTable(h.log,h.refl)}</details>`)).join('')}`:''}
+   <h3>Como usar no dia a dia</h3>
+   <p>No momento de uma decisão real, em vez de sermão, pergunte: <b>"Que conselho você daria ${G.char.name?(ART()==='o'?'pro ':'pra ')+nm():'pro seu personagem'} agora?"</b> ou use a frase da história ligada à situação. Funciona melhor se for curto e sem tom de acusação.</p>
+   <h3>A avaliação dela (só aqui)</h3>
+   <p>Ela não vê estes pontos. No jogo, ela só acompanha o que acontece com o personagem.</p>
+   <div class="tblw"><table><thead><tr>${CAPS.map(([k,l])=>`<th>${l}</th>`).join('')}<th>Total</th><th>Nível</th></tr></thead><tbody><tr>${CAPS.map(([k])=>`<td>${G.stats[k]}</td>`).join('')}<td><b>${soma()}</b></td><td>${tierOf(soma())?tierOf(soma()).nome+': '+esc(P.rew[tierOf(soma()).id]):'Nenhum ainda'}</td></tr></tbody></table></div>
+   ${G.done.length===EPS.length?`<p><b>Temporada completa.</b> ${tierOf(soma())?'Recompensa conquistada: '+esc(P.rew[tierOf(soma()).id])+'.':'Não chegou ao Bronze.'}</p>`:`<p class="muted small">Faltam ${EPS.length-G.done.length} histórias para fechar a temporada.</p>`}
+   <h3>Como funcionam os pontos</h3>
+   <p>Os pontos medem a qualidade do conselho dela: ver o problema, dar um motivo forte (consequência ou efeito nos outros, não só medo de ser pega) e sugerir o melhor caminho. Se ela apoia uma mentira e o segredo aparece, perde 2 no Pote da Confiança. Nas 3 histórias em que o personagem quer fazer o certo (troco, bombom e nota baixa), o conselho forte é <b>não</b> ver problema e dar um bom motivo; se ela vê problema em fazer o certo, não ganha pontos ali, e isso merece uma conversa. No troco e na nota baixa, se ela sugerir o atalho, o personagem segue o conselho dela e passa a guardar um segredo que pode ser descoberto. No bombom, o personagem não ouve e faz o certo mesmo assim. A pergunta "mereceu?" não vale pontos. A recompensa é decisão de vocês: ela não vê o nível no jogo, então vocês contam quando acharem melhor.</p>
+   <p>Freio da Vontade = Autocontrole. Olho no Amanhã = Visão de futuro. Assumir o que Fiz = Responsabilidade. Pote da Confiança = Confiança.</p>
+   <h3>Recompensas da temporada</h3>
+   <p>Escrevam o que ela ganha em cada nível. Começa em 20 pontos e chega a 52 com todos os conselhos fortes. A reparação pode dar alguns pontos a mais. A recompensa vale uma vez por temporada.</p>
+   ${TIERS.map(t=>`<div style="display:grid;gap:4px"><label class="label" for="rw-${t.id}">${t.nome} · a partir de ${t.min} pontos</label><input type="text" id="rw-${t.id}" data-rew="${t.id}" value="${esc(P.rew[t.id])}"></div>`).join('')}
+   <h3>Senha</h3>
+   <div class="row"><button class="btn ghost small" id="pin-change">Trocar a senha</button></div>
+   <h3>Zerar o jogo</h3>
+   <p>Apaga o personagem e a temporada atual deste aparelho. A senha, as recompensas e as temporadas anteriores ficam.</p>
+   <label class="small"><input type="checkbox" id="wipe-hist"> Apagar também as temporadas anteriores</label>
+   <div class="row"><button class="btn ghost" data-go="intro">Voltar ao jogo</button><button class="btn" id="wipe" style="background:var(--danger)">Zerar tudo</button></div>
+   <p id="wipe-msg" class="small" style="font-weight:800;color:var(--danger)" hidden>Clique de novo em "Zerar tudo" para confirmar.</p></div>`;
+}
+
+/* ---------- Lógica ---------- */
+function snap(){const o={};CAPS.forEach(([k])=>o[k]=total(k));return o}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pickWho(w){const t=w.reduce((s,x)=>s+x[1],0);let r=Math.random()*t;for(const [k,n] of w){if((r-=n)<0)return k}return w[0][0]}
+const add=g=>Object.entries(g||{}).forEach(([k,v])=>G.stats[k]=clamp(G.stats[k]+v));
+function discover(s,who){
+  s.found=who;const L=G.log.find(l=>l.sid===s.id);if(L)L.found=who;
+  let effect;
+  if(who==='pais'){G.fs.c=0;G.fs.r=clamp(G.fs.r-1,FMAX);effect=`Os pontos frágeis sumiram. O Pote da Confiança de ${nm()} esvaziou inteiro.`}
+  else if(who==='prof'||who==='adulto'){G.fs.c=clamp(G.fs.c-4,FMAX);G.fs.r=clamp(G.fs.r-1,FMAX);effect=`Os pontos frágeis sumiram. Pote da Confiança −4, Assumir o que Fiz −1.`}
+  else{G.fs.c=clamp(G.fs.c-3,FMAX);effect=`Os pontos frágeis sumiram. Pote da Confiança −3.`}
+  if(s.endorsed)G.stats.c=clamp(G.stats.c-2);
+  return{who,text:s.rev[who],effect,sid:s.id};
+}
+function log(){let l=G.log.find(x=>x.ep===G.ep);if(!l){l={ep:G.ep};G.log.push(l)}return l}
+function friendActs(){
+  const e=E(),c=G.cur;
+  const follow=e.kind==='bom'&&c.yn==='sim'&&e.ouve&&e.sug[c.sug].k==='esperta';
+  if(e.kind==='bom'&&!follow){c.did='bom';log().did='bom';addF(e.g);go('decide');return}
+  if(follow)c.did='plan';else
+  if(c.yn==='nao'||e.sug[c.sug].k==='esperta'||!e.ouve)c.did='plan';else c.did='sug';
+  const l=log();l.did=c.did;
+  if(c.did==='plan'){
+    const id=Date.now()+'-'+G.ep,endorsed=c.yn==='nao';
+    G.secrets.push({id,ep:G.ep,f:e.f||FRAG[G.ep],endorsed:endorsed||follow,rev:e.s.rev,who:e.s.who,found:null});l.sid=id;l.endorsed=endorsed||follow;
+  }else addF(e.sug[c.sug].g);
+  go('decide');
+}
+function checkLater(){
+  const open=G.secrets.filter(s=>!s.found);const p=Math.min(.85,.4+.15*(open.length-1));
+  G.cur.disc=[];G.cur.rq=[];
+  open.forEach(s=>{if(Math.random()<p){G.cur.disc.push(discover(s,pickWho(s.who)));G.cur.rq.push(s.id)}});
+  go('later');
+}
+
+function bind(){
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  app.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set,v=b.dataset.val;G.char[k]=isNaN(+v)?v:+v;const y=scrollY;render();scrollTo(0,y)});
+  app.querySelectorAll('[data-sex]').forEach(b=>b.onclick=()=>{const was=G.char.sex||'f';G.char.sex=b.dataset.sex;if(NAMES[was].includes(G.char.name))G.char.name='';const y=scrollY;render();scrollTo(0,y)});
+  app.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>{G.char.name=b.dataset.name;const y=scrollY;render();scrollTo(0,y)});
+  const nmI=document.getElementById('nm');
+  if(nmI)nmI.oninput=()=>{G.char.name=nmI.value;document.getElementById('ready').disabled=!nmI.value.trim();save()};
+  const rd=document.getElementById('ready');if(rd)rd.onclick=()=>{G.char.name=G.char.name.trim();go(G.learned?'map':'learn')};
+  app.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{G.ep=+b.dataset.ep;G.cur=null;go('plan')});
+  app.querySelectorAll('[data-yn]').forEach(b=>b.onclick=()=>{G.cur.yn=b.dataset.yn;const l=log();l.yn=G.cur.yn;go('why')});
+  app.querySelectorAll('[data-why]').forEach(b=>b.onclick=()=>{const i=+b.dataset.why,c=G.cur,l=log();c.why=i;l.why=i;
+    const e=E(),good=e.kind==='bom';
+    if(good){if(c.yn==='nao'){const w=e.why[i];l.whyQ=w.q;add(w.g);add(e.apoio);l.sug=null;friendActs()}else{l.whyQ='fraca';go('sug')}}
+    else if(c.yn==='sim'){const w=e.why[i];l.whyQ=w.q;add(w.g);go('sug')}else{l.whyQ='fraca';l.sug=null;friendActs()}});
+  app.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sug;G.cur.sug=i;log().sug=i;add(E().sug[i].g);friendActs()});
+  app.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rep,c=G.cur,sid=c.rq.shift(),s=G.secrets.find(x=>x.id===sid),r=EPS[s.ep].rep[i];
+    add(r.g);G.fs.c=clamp(G.fs.c+(r.q==='boa'?3:r.q==='meia'?1:0),FMAX);G.fs.r=clamp(G.fs.r+(r.q==='boa'?2:r.q==='meia'?1:0),FMAX);c.rdone.push({ep:s.ep,i});const L=G.log.find(l=>l.ep===s.ep);if(L)L.rep=i;
+    c.lastRep={q:r.q};go(c.rq.length?'repair':'merece')});
+  app.querySelectorAll('[data-mer]').forEach(b=>b.onclick=()=>{G.cur.merece=b.dataset.mer;log().merece=b.dataset.mer;const y=scrollY;const t=document.getElementById('rf');const v=t?t.value:'';render();scrollTo(0,y);const t2=document.getElementById('rf');if(t2&&v)t2.value=v});
+  app.querySelectorAll('[data-rew]').forEach(i=>i.oninput=()=>{P.rew[i.dataset.rew]=i.value;saveP()});
+  const pc=document.getElementById('pin-change');if(pc)pc.onclick=()=>{P.pin='';saveP();go('pin')};
+  const st=document.getElementById('secret-title');
+  if(st){let taps=0,timer=null;st.onclick=()=>{taps++;clearTimeout(timer);timer=setTimeout(()=>taps=0,2500);if(taps>=5){taps=0;go('pin')}}}
+  const pin=document.getElementById('pin-in');
+  if(pin){pin.focus();const ok=()=>{const v=pin.value.trim(),m=document.getElementById('pin-msg');
+      if(!/^\d{4}$/.test(v)){m.textContent='Use 4 números.';m.hidden=false;return}
+      if(!P.pin){P.pin=v;saveP();go('parents');return}
+      if(v===P.pin)go('parents');else{m.textContent='Senha errada.';m.hidden=false;pin.value=''}};
+    document.getElementById('pin-ok').onclick=ok;pin.onkeydown=e=>{if(e.key==='Enter')ok()}}
+  const wp=document.getElementById('wipe');
+  if(wp)wp.onclick=()=>{const m=document.getElementById('wipe-msg');if(m.hidden){m.hidden=false;setTimeout(()=>{if(document.body.contains(m))m.hidden=true},5000);return}
+    try{localStorage.removeItem(K)}catch(e){}if(document.getElementById('wipe-hist')?.checked){H=[];saveH()}G=fresh();go('intro')};
+  const rf=document.getElementById('rf');if(rf)rf.oninput=()=>{G.refl[G.ep]=rf.value;save()};
+  const rff=document.getElementById('rf-final');if(rff)rff.oninput=()=>{G.refl.final=rff.value;save()};
+  app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.act;
+    if(a==='later')checkLater();
+    if(a==='exit'){if(STEPS.includes(G.screen))G.paused=G.screen;else if(G.screen!=='parents'&&G.screen!=='pin')G.paused=null;go('intro')}
+    if(a==='continue'){const p=G.paused;G.paused=null;go(p||(G.learned?'map':'learn'))}
+    if(a==='learned'){const first=!G.learned;G.learned=true;if(first&&!G.done.length){G.ep=0;G.cur=null;go('plan')}else go('map')}
+    if(a==='finish'){if(!G.done.includes(G.ep))G.done.push(G.ep);G.cur=null;if(G.done.length===EPS.length)archive();go(G.done.length===EPS.length?'final':'map')}
+    if(a==='replay'){archive();const c=G.char;G=fresh();G.char=c;G.learned=true;go('map')}
+    if(a==='new'){archive();G=fresh();go('create')}
+  });
+}
+if(STEPS.includes(G.screen)&&G.screen!=='plan'&&!G.cur)G.screen='map';
+if(G.screen==='parents'||G.screen==='pin')G.screen='intro';
+try{render()}catch(err){console.error(err);try{localStorage.removeItem(K)}catch(e){}G=fresh();render()}
+})();
+</script>
+<script>
+/* App instalável: guarda os arquivos para funcionar sem internet */
+if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e)))}
+</script>
+</body>
+</html>
+
